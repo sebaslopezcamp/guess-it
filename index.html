@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess It!</title>
+<meta name="claude:search" content="Juego de fiesta para adivinar palabras con el celular en la frente, en español. Se elige una categoría, los demás dan pistas y se marca acierto o paso tocando la pantalla. Estilo charadas, con categorías propias.">
+<style>
+:root{--bg:#171233;--card:#251d4f;--ink:#fff;--mute:#b9b2dd;--accent:#ffd23f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;min-height:100vh;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.screen{display:none;padding:20px 16px;max-width:640px;margin:auto}.screen.on{display:block}
+h1{font-size:2rem;color:var(--accent)}p{color:var(--mute)}
+.row{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.chip{background:var(--card);padding:10px 16px;border-radius:99px}.chip.sel{background:var(--accent);color:#171233;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px}
+.cat{border-radius:18px;padding:16px 8px;font-weight:700;min-height:104px}.cat span{display:block;font-size:2rem}
+.big{display:block;width:100%;background:var(--accent);color:#171233;font-weight:800;padding:16px;border-radius:14px;margin-top:12px}
+.alt{background:var(--card);color:var(--ink)}
+input,textarea{width:100%;font:inherit;padding:12px;border-radius:10px;border:0;margin-top:10px;user-select:text;-webkit-user-select:text}
+#play{position:fixed;inset:0;padding:0;max-width:none}#play.on{display:flex;flex-direction:column}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:1.5rem;font-weight:800}
+#word{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-weight:900;font-size:clamp(2.2rem,11vw,6rem);overflow-wrap:anywhere}
+#btns{display:flex;height:34vh}#btns button{flex:1;font-size:1.5rem;font-weight:800}
+#no{background:#c2410c}#yes{background:#15803d}#play.ok{background:#15803d}#play.skip{background:#c2410c}
+li{list-style:none;padding:8px 12px;border-radius:8px;background:var(--card);margin-top:6px}li.miss{opacity:.55;text-decoration:line-through}
+</style>
+</head>
+<body>
+<section class="screen on" id="home">
+  <h1>Guess It! 🤔</h1>
+  <p>Pon el cel en tu frente. Los demás te dan pistas. Tú adivina.</p>
+  <div class="row" id="times"></div>
+  <div class="grid" id="cats"></div>
+  <button class="big alt" id="newBtn">+ Crear mi categoría</button>
+</section>
+<section class="screen" id="make">
+  <h1>Tu categoría</h1>
+  <input id="name" placeholder="Nombre (ej. Cosas de la familia)" maxlength="30">
+  <textarea id="words" rows="8" placeholder="Palabras separadas por comas o una por línea"></textarea>
+  <p id="err"></p>
+  <button class="big" id="save">Guardar</button>
+  <button class="big alt" data-home>Cancelar</button>
+</section>
+<section class="screen" id="ready">
+  <h1 id="rTitle"></h1>
+  <p>Toca <b>Empezar</b> y ponte el cel en la frente, en horizontal. Tus amigos tocan:<br>🟢 inclina hacia el piso = adivinaste<br>🟠 inclina hacia el techo = paso<br>Regresa el cel derecho para la siguiente. También sirven los botones.</p>
+  <button class="big" id="start">Empezar</button>
+  <button class="big alt" id="del">Borrar categoría</button>
+  <button class="big alt" data-home>Volver</button>
+</section>
+<section class="screen" id="play">
+  <div id="hud"><span id="clock"></span><button class="chip" id="quit">Salir</button><span id="score"></span></div>
+  <div id="word" aria-live="polite"></div>
+  <div id="btns"><button id="no">Paso ✗</button><button id="yes">¡Sí! ✓</button></div>
+</section>
+<section class="screen" id="end">
+  <h1 id="total"></h1>
+  <button class="big" id="again">Otra ronda</button>
+  <button class="big alt" data-home>Categorías</button>
+  <ul id="list"></ul>
+</section>
+<script>
+const base=[
+["🐾","Animales","Jirafa,Pingüino,Canguro,Pulpo,Elefante,Camaleón,Murciélago,Delfín,Gallina,Cocodrilo,Koala,Ajolote,Tiburón,Perezoso,Flamenco,Mapache,Tortuga,Araña,Caballito de mar,Búho,Zorrillo,Hipopótamo,Pavo real,Ardilla,Foca,Camello,Rana,Armadillo,Puercoespín,Xoloitzcuintle"],
+["🌮","Comida","Tacos al pastor,Pozole,Sushi,Pizza,Chiles en nogada,Hot dog,Lasaña,Elote,Ceviche,Hamburguesa,Tamal,Enchiladas,Ramen,Guacamole,Burrito,Flautas,Menudo,Palomitas,Churro,Flan,Chilaquiles,Sopes,Mole,Torta ahogada,Gelatina,Hot cakes,Aguachile,Quesadilla,Pastel de tres leches,Marquesita"],
+["🎬","Películas","Titanic,Shrek,El Rey León,Coco,Jurassic Park,Avatar,Toy Story,Tiburón,Rocky,Matrix,Harry Potter,Buscando a Nemo,Volver al Futuro,Gladiador,Frozen,El Padrino,E.T.,Spider-Man,La Máscara,Jumanji,Ratatouille,Los Increíbles,Barbie,Up,Mi Pobre Angelito,Piratas del Caribe,Intensa Mente,Grease,Nosotros los Nobles,Amores Perros"],
+["🎭","Actúalo","Lavarse los dientes,Cambiar un pañal,Pescar,Tomarse una selfie,Andar en bici,Hacer tortillas,Planchar,Bailar salsa,Estornudar,Nadar,Manejar en el tráfico,Romper una piñata,Pedir matrimonio,Jugar boliche,Pasear al perro,Inflar un globo,Comer algo muy picoso,Levantar pesas,Matar un mosquito,Caminar sobre hielo,Tocar la batería,Ordeñar una vaca,Pintar una pared,Despertar tarde,Escalar,Hacer yoga,Abrir un frasco,Surfear,Cortarse el pelo,Armar un mueble"],
+["👷","Profesiones","Bombero,Dentista,Astronauta,Chef,Plomero,Maestro,Piloto,Veterinario,Payaso,Mariachi,Albañil,Cartero,Juez,Programador,Arquitecto,Carpintero,Fotógrafo,Panadero,Mago,Árbitro,Buzo,Enfermero,Jardinero,Taxista,Contador,Barbero,Salvavidas,Mesero,Electricista,Arqueólogo"],
+["🏠","Cosas de la casa","Licuadora,Control remoto,Almohada,Escoba,Refrigerador,Plancha,Espejo,Sartén,Lavadora,Tijeras,Cortina,Microondas,Destapacaños,Ventilador,Foco,Molcajete,Comal,Recogedor,Secadora de pelo,Alarma,Candado,Tendedero,Colador,Sacacorchos,Regadera,Buró,Tapete,Extensión,Martillo,Trapeador"],
+["🌎","Países y lugares","Japón,Egipto,Brasil,Italia,Canadá,Australia,Francia,India,China,Perú,Grecia,Rusia,España,Argentina,Cuba,Islandia,París,Nueva York,Cancún,Las Vegas,La Muralla China,Chichén Itzá,El Polo Norte,El desierto,La playa,El aeropuerto,El cine,El mercado,La biblioteca,El zoológico"],
+["⚽","Deportes","Futbol,Basquetbol,Béisbol,Tenis,Boxeo,Lucha libre,Golf,Natación,Surf,Esquí,Voleibol,Boliche,Esgrima,Tiro con arco,Clavados,Ciclismo,Karate,Patinaje sobre hielo,Futbol americano,Ping pong,Hockey,Rugby,Gimnasia,Maratón,Charrería,Frontón,Escalada,Billar,Dardos,Bádminton"],
+["🇲🇽","Muy mexicano","Piñata,Lotería,Día de Muertos,La chancla,Tianguis,Camión de la basura,El señor de los tamales,Quinceañera,Pan de muerto,Posada,Trompo,Balero,Sarape,Alebrije,Cempasúchil,Mariachi,La Llorona,El Grito,Rosca de Reyes,Micheladas,Vochito,Ponche,Calavera,Sombrero,El ropavejero,Bolis,Feria del pueblo,Valentina,Carne asada,Tlacuache"],
+["🎄","Navidad","Santa Claus,Reno,Árbol de Navidad,Esfera,Ponche,Pavo,Intercambio,Nacimiento,Los Reyes Magos,Muñeco de nieve,Villancico,Luces,Bota,Trineo,Aguinaldo,Buñuelos,Recalentado,Pastorela,Piñata de estrella,Bacalao,Chimenea,Envoltura,Duende,Bastón de dulce,Nochebuena,Letanía,Romeritos,Suéter feo,Polo Norte,Brindis"],
+["💍","Bodas","Ramo,Vestido blanco,Anillos,Vals,Pastel,Damas,Padrinos,La víbora de la mar,Luna de miel,Brindis,Velo,Lazo,Arras,Mesa de regalos,DJ,Invitación,Hacienda,Suegra,Banquete,Liga,El muertito,Tacones,Fotógrafo,Iglesia,Primer baile,Mariachi,Recuerditos,Centro de mesa,Corbata,Tornaboda"],
+["💻","Tecnología","Celular,Wifi,Contraseña,Impresora,Audífonos,Dron,Bluetooth,Memoria USB,Videollamada,Emoji,Captura de pantalla,Teclado,Robot,Base de datos,Hoja de cálculo,Cargador,Meme,Correo no deseado,Nube,Código QR,Consola,Televisión,GPS,Cámara,Reloj inteligente,Actualización,Modo avión,Batería baja,Antivirus,Inteligencia artificial"]];
+const $=id=>document.getElementById(id),colors=["#7c3aed","#db2777","#2563eb","#0d9488","#c2410c","#4d7c0f"];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let mine=load('mine',[]),secs=load('secs',60),cat,deck=[],cur,hits,log,left,end,timer,lock=true,audio;
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
+const all=()=>[...base.map(b=>({icon:b[0],name:b[1],words:b[2].split(',')})),...mine.map((m,i)=>({icon:"⭐",name:m.name,words:m.words,own:i}))];
+function home(){
+  $('times').replaceChildren(...[30,60,90,120].map(t=>{const b=el('button','chip'+(t===secs?' sel':''),t+' s');b.onclick=()=>{secs=t;store('secs',t);home()};return b}));
+  const list=all(),mix={icon:"🎲",name:"Todo revuelto",words:[...new Set(list.flatMap(c=>c.words))]};
+  $('cats').replaceChildren(...[mix,...list].map((c,i)=>{const b=el('button','cat','');b.style.background=colors[i%colors.length];b.append(el('span','',c.icon),c.name);b.onclick=()=>pick(c);return b}));
+  show('home');
+}
+function pick(c){if(cat?.name!==c.name||cat.words.join()!==c.words.join())deck=[];cat=c;$('rTitle').textContent=c.icon+' '+c.name;$('del').hidden=c.own===undefined;$('del').textContent='Borrar categoría';show('ready')}
+function beep(f){try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.15)}catch{}}
+function next(){if(!deck.length)deck=shuffle([...cat.words]);cur=deck.pop();$('word').textContent=cur;$('play').className='screen on';lock=false}
+// Cuánto mira la pantalla al techo (1) o al piso (-1); 0 = vertical en la frente
+let armed=false,wake;
+addEventListener('deviceorientation',e=>{
+  if(e.beta==null||e.gamma==null)return;
+  const r=Math.PI/180,v=Math.cos(e.beta*r)*Math.cos(e.gamma*r);
+  if(Math.abs(v)<.35){armed=true;return}
+  if(armed&&!lock&&Math.abs(v)>.65){armed=false;mark(v<0)}
+});
+function begin(){
+  try{DeviceOrientationEvent.requestPermission?.().catch(()=>{})}catch{}
+  navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});
+  armed=false;
+  try{audio=audio||new AudioContext();audio.resume()}catch{}
+  try{document.documentElement.requestFullscreen().catch(()=>{})}catch{}
+  clearInterval(timer);hits=0;log=[];lock=true;show('play');$('score').textContent='✓ 0';$('clock').textContent=secs;
+  let n=3;$('word').textContent=n;
+  timer=setInterval(()=>{if(--n){$('word').textContent=n;beep(440);return}
+    clearInterval(timer);end=Date.now()+secs*1000;next();
+    timer=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));if(s!==left){left=s;$('clock').textContent=s;if(s<=5&&s)beep(600)}if(!s)finish()},200)},1000);
+}
+function mark(ok){if(lock)return;lock=true;log.push([cur,ok]);if(ok)$('score').textContent='✓ '+(++hits);$('play').classList.add(ok?'ok':'skip');beep(ok?880:220);timer&&setTimeout(()=>{if($('play').classList.contains('on')&&left>0)next()},450)}
+function stop(){clearInterval(timer);timer=null;lock=true;left=0;wake?.release().catch(()=>{});try{document.exitFullscreen().catch(()=>{})}catch{}}
+function finish(){
+  if(!lock)log.push([cur,false]);stop();beep(160);
+  $('total').textContent='¡Tiempo! '+hits+(hits===1?' acierto':' aciertos');
+  $('list').replaceChildren(...log.map(([w,ok])=>el('li',ok?'':'miss',w)));show('end');
+}
+$('yes').onclick=()=>mark(true);$('no').onclick=()=>mark(false);
+$('quit').onclick=()=>{stop();home()};
+$('start').onclick=$('again').onclick=begin;
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home);
+$('newBtn').onclick=()=>{$('err').textContent='';show('make')};
+$('save').onclick=()=>{const name=$('name').value.trim(),words=[...new Set($('words').value.split(/[,\n]/).map(w=>w.trim()).filter(Boolean))];
+  if(!name||words.length<5){$('err').textContent='Pon un nombre y al menos 5 palabras.';return}
+  mine.push({name,words});store('mine',mine);$('name').value=$('words').value='';home()};
+$('del').onclick=()=>{if($('del').textContent!=='Toca otra vez para borrar'){$('del').textContent='Toca otra vez para borrar';return}mine.splice(cat.own,1);store('mine',mine);home()};
+home();
+</script>
+</body>
+</html>
