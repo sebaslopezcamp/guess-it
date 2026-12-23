@@ -16,19 +16,27 @@ html{font-size:min(4.2vmin,20px)}
 body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.35;overflow:hidden;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
-/* Siempre horizontal: si el cel está vertical, se gira todo */
+/* Menús en vertical; el juego y los resultados siempre en horizontal */
 #app{position:fixed;inset:0;background:var(--bg)}
-@media (orientation:portrait){#app:not(:has(#make.on)){inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}}
+@media (orientation:portrait){#app:has(#play.on,#end.on){inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}}
 .screen{display:none;height:100%;padding:.7rem 1rem;flex-direction:column;gap:.6rem;overflow-y:auto}.screen.on{display:flex}
 h1{font-size:1.5rem;color:var(--accent);line-height:1.15}p{color:var(--mute)}
 .head,.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.head h1{margin-right:auto}
 .chip{background:var(--card);padding:.35rem .7rem;border-radius:99px}.chip.sel{background:var(--accent);color:#171233;font-weight:700}
-.grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(6rem,1fr);gap:.5rem}
-.cat{border-radius:.9rem;padding:.3rem;font-weight:700;font-size:.85rem;line-height:1.15}.cat span{display:block;font-size:1.8rem}
+.grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max(7.5rem,calc((100% - 2.7rem)/3.15));gap:.9rem}
+.cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;border-radius:1.4rem;padding:.8rem;font-weight:800;font-size:1.2rem;line-height:1.2;box-shadow:inset 0 -.35rem 0 rgba(0,0,0,.22),inset 0 .12rem 0 rgba(255,255,255,.2)}
+.cat:active{transform:scale(.97)}.cat span{font-size:3.2rem;line-height:1.1}
+#home{gap:.9rem;padding-bottom:0}#home h1{font-size:1.8rem}#home .grid{padding-bottom:1rem}
 .big{flex:1;background:var(--accent);color:#171233;font-weight:800;padding:.7rem;border-radius:.8rem}
 .alt{background:var(--card);color:var(--ink)}
 .foot{display:flex;gap:.6rem;margin-top:auto}
-#ready ul{display:grid;gap:.3rem;margin:auto 0}
+#ready{text-align:center;align-items:center}
+#back{align-self:flex-start;background:var(--card);width:2.8rem;height:2.8rem;flex:none;border-radius:50%;font-size:1.5rem}
+.mid{margin:auto 0;width:100%;display:flex;flex-direction:column;align-items:center;gap:1rem}
+.mid .row{justify-content:center}.mid h1{font-size:2rem}
+#start{flex:none;width:100%;font-size:1.8rem;padding:1.2rem}
+#del{background:none;color:var(--mute);text-decoration:underline;padding:.4rem}
+#hint{position:absolute;left:0;right:0;bottom:32%;text-align:center}#play{position:relative}
 input,textarea{width:100%;font:inherit;font-size:max(16px,1rem);padding:.5rem;border-radius:.6rem;border:0;user-select:text;-webkit-user-select:text}
 #make textarea{flex:1;min-height:3rem;resize:none}
 #play{padding:0;gap:0;overflow:hidden}
@@ -43,7 +51,7 @@ li{list-style:none;padding:.35rem .7rem;border-radius:.5rem;background:var(--car
 <body>
 <main id="app">
 <section class="screen on" id="home">
-  <div class="head"><h1>Guess It! 🤔</h1><div class="row" id="times"></div><button class="chip" id="newBtn">+ Crear categoría</button></div>
+  <div class="head"><h1>Guess It! 🤔</h1><button class="chip" id="newBtn">+ Crear categoría</button></div>
   <div class="grid" id="cats"></div>
 </section>
 <section class="screen" id="make">
@@ -54,15 +62,19 @@ li{list-style:none;padding:.35rem .7rem;border-radius:.5rem;background:var(--car
   <div class="foot"><button class="big alt" data-home>Cancelar</button><button class="big" id="save">Guardar</button></div>
 </section>
 <section class="screen" id="ready">
-  <h1 id="rTitle"></h1>
-  <p>Toca <b>Empezar</b> y ponte el cel en la frente, en horizontal.</p>
-  <ul><li>🟢 Inclina hacia el piso = adivinaste</li><li>🟠 Inclina hacia el techo = paso</li></ul>
-  <p>Regresa el cel derecho para la siguiente. También sirven los botones.</p>
-  <div class="foot"><button class="big alt" data-home>Volver</button><button class="big alt" id="del">Borrar categoría</button><button class="big" id="start">Empezar</button></div>
+  <button id="back" data-home aria-label="Volver">←</button>
+  <div class="mid">
+    <h1 id="rTitle"></h1>
+    <p id="rDesc"></p>
+    <div class="row" id="times"></div>
+  </div>
+  <button id="del">Borrar categoría</button>
+  <button class="big" id="start">Iniciar</button>
 </section>
 <section class="screen" id="play">
   <div id="hud"><span id="clock"></span><button class="chip" id="quit">Salir</button><span id="score"></span></div>
   <div id="word" aria-live="polite"></div>
+  <p id="hint">Cel en la frente · abajo ✓ · arriba paso</p>
   <div id="btns"><button id="no">Paso ✗</button><button id="yes">¡Sí! ✓</button></div>
 </section>
 <section class="screen" id="end">
@@ -85,20 +97,23 @@ const base=[
 ["🎄","Navidad","Santa Claus,Reno,Árbol de Navidad,Esfera,Ponche,Pavo,Intercambio,Nacimiento,Los Reyes Magos,Muñeco de nieve,Villancico,Luces,Bota,Trineo,Aguinaldo,Buñuelos,Recalentado,Pastorela,Piñata de estrella,Bacalao,Chimenea,Envoltura,Duende,Bastón de dulce,Nochebuena,Letanía,Romeritos,Suéter feo,Polo Norte,Brindis"],
 ["💍","Bodas","Ramo,Vestido blanco,Anillos,Vals,Pastel,Damas,Padrinos,La víbora de la mar,Luna de miel,Brindis,Velo,Lazo,Arras,Mesa de regalos,DJ,Invitación,Hacienda,Suegra,Banquete,Liga,El muertito,Tacones,Fotógrafo,Iglesia,Primer baile,Mariachi,Recuerditos,Centro de mesa,Corbata,Tornaboda"],
 ["💻","Tecnología","Celular,Wifi,Contraseña,Impresora,Audífonos,Dron,Bluetooth,Memoria USB,Videollamada,Emoji,Captura de pantalla,Teclado,Robot,Base de datos,Hoja de cálculo,Cargador,Meme,Correo no deseado,Nube,Código QR,Consola,Televisión,GPS,Cámara,Reloj inteligente,Actualización,Modo avión,Batería baja,Antivirus,Inteligencia artificial"]];
+const desc=['Del zoológico, la granja y el mar.', 'Antojos de aquí y de todo el mundo.', 'Clásicos y éxitos del cine.', 'Tus amigos lo actúan sin hablar.', '¿A qué se dedica?', 'Lo que encuentras en cualquier hogar.', 'Destinos cerca y lejos.', 'Con balón, raqueta o puro cuerpo.', 'Tradiciones, antojos y cultura de México.', 'Todo lo de las fiestas decembrinas.', 'Del sí acepto a la tornaboda.', 'Aparatos, apps y cosas digitales.'];
 const $=id=>document.getElementById(id),colors=["#7c3aed","#db2777","#2563eb","#0d9488","#c2410c","#4d7c0f"];
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let mine=load('mine',[]),secs=load('secs',60),cat,deck=[],cur,hits,log,left,end,timer,lock=true,audio;
 const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$(id).scrollTop=0};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
-const all=()=>[...base.map(b=>({icon:b[0],name:b[1],words:b[2].split(',')})),...mine.map((m,i)=>({icon:"⭐",name:m.name,words:m.words,own:i}))];
+const all=()=>[...base.map((b,i)=>({desc:desc[i],icon:b[0],name:b[1],words:b[2].split(',')})),...mine.map((m,i)=>({desc:m.words.length+" palabras de tu propia categoría.",icon:"⭐",name:m.name,words:m.words,own:i}))];
+function times(){
+  $('times').replaceChildren(...[30,60,90,120].map(t=>{const b=el('button','chip'+(t===secs?' sel':''),t+' s');b.onclick=()=>{secs=t;store('secs',t);times()};return b}));
+}
 function home(){
-  $('times').replaceChildren(...[30,60,90,120].map(t=>{const b=el('button','chip'+(t===secs?' sel':''),t+' s');b.onclick=()=>{secs=t;store('secs',t);home()};return b}));
-  const list=all(),mix={icon:"🎲",name:"Todo revuelto",words:[...new Set(list.flatMap(c=>c.words))]};
+  const list=all(),mix={desc:"Un poco de todas las categorías.",icon:"🎲",name:"Todo revuelto",words:[...new Set(list.flatMap(c=>c.words))]};
   $('cats').replaceChildren(...[mix,...list].map((c,i)=>{const b=el('button','cat','');b.style.background=colors[i%colors.length];b.append(el('span','',c.icon),c.name);b.onclick=()=>pick(c);return b}));
   show('home');
 }
-function pick(c){if(cat?.name!==c.name||cat.words.join()!==c.words.join())deck=[];cat=c;$('rTitle').textContent=c.icon+' '+c.name;$('del').hidden=c.own===undefined;$('del').textContent='Borrar categoría';show('ready')}
+function pick(c){if(cat?.name!==c.name||cat.words.join()!==c.words.join())deck=[];cat=c;$('rTitle').textContent=c.icon+' '+c.name;$('rDesc').textContent=c.desc;times();$('del').hidden=c.own===undefined;$('del').textContent='Borrar categoría';show('ready')}
 function beep(f){try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.15)}catch{}}
 function next(){if(!deck.length)deck=shuffle([...cat.words]);cur=deck.pop();$('word').textContent=cur;$('play').className='screen on';lock=false}
 // Cuánto mira la pantalla al techo (1) o al piso (-1); 0 = vertical en la frente
@@ -116,9 +131,9 @@ function begin(){
   try{audio=audio||new AudioContext();audio.resume()}catch{}
   try{document.documentElement.requestFullscreen().catch(()=>{})}catch{}
   clearInterval(timer);hits=0;log=[];lock=true;show('play');$('score').textContent='✓ 0';$('clock').textContent=secs;
-  let n=3;$('word').textContent=n;
+  let n=3;$('word').textContent=n;$('hint').hidden=false;
   timer=setInterval(()=>{if(--n){$('word').textContent=n;beep(440);return}
-    clearInterval(timer);end=Date.now()+secs*1000;next();
+    clearInterval(timer);$('hint').hidden=true;end=Date.now()+secs*1000;next();
     timer=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));if(s!==left){left=s;$('clock').textContent=s;if(s<=5&&s)beep(600)}if(!s)finish()},200)},1000);
 }
 function mark(ok){if(lock)return;lock=true;log.push([cur,ok]);if(ok)$('score').textContent='✓ '+(++hits);$('play').classList.add(ok?'ok':'skip');beep(ok?880:220);timer&&setTimeout(()=>{if($('play').classList.contains('on')&&left>0)next()},450)}
