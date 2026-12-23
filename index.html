@@ -49,6 +49,10 @@ li{list-style:none;padding:.35rem .7rem;border-radius:.5rem;background:var(--car
 /* Título de resultados */
 #end h1{font-size:2.6rem;text-align:center}
 #end h1{margin-bottom:1rem}#end li{font-size:1.2rem;padding:.45rem .8rem}
+/* Botones de respaldo: invisibles, pero siguen respondiendo al toque */
+#btns{position:absolute;left:0;right:0;bottom:0}
+#btns button{background:transparent;color:transparent;outline:none}
+#word{padding-bottom:2rem}#hint{bottom:12%;pointer-events:none}
 </style>
 </head>
 <body>
@@ -160,7 +164,7 @@ function pump(secsLeft){
 //FIN
 function next(){if(!deck.length)deck=shuffle([...cat.words]);cur=deck.pop();$('word').textContent=cur;$('play').className='screen on';lock=false}
 // Cuánto mira la pantalla al techo (1) o al piso (-1); 0 = vertical en la frente
-let armed=false,wake;
+let armed=false,wake,motionOk=false;
 addEventListener('deviceorientation',e=>{
   if(e.beta==null||e.gamma==null)return;
   const r=Math.PI/180,v=Math.cos(e.beta*r)*Math.cos(e.gamma*r);
@@ -168,7 +172,7 @@ addEventListener('deviceorientation',e=>{
   if(armed&&!lock&&Math.abs(v)>.65){armed=false;mark(v<0)}
 });
 function begin(){
-  try{DeviceOrientationEvent.requestPermission?.().catch(()=>{})}catch{}
+  if(!motionOk)try{DeviceOrientationEvent.requestPermission?.().then(r=>motionOk=r==='granted').catch(()=>{})}catch{}
   navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});
   armed=false;
   try{if(navigator.audioSession)navigator.audioSession.type='playback';audio=audio||new AudioContext();audio.resume()}catch{}
