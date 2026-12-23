@@ -12,47 +12,53 @@
 <style>
 :root{--bg:#171233;--card:#251d4f;--ink:#fff;--mute:#b9b2dd;--accent:#ffd23f}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;min-height:100vh;user-select:none;-webkit-user-select:none}
+html{font-size:min(4.2vmin,20px)}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.35;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
-.screen{display:none;padding:20px 16px;max-width:640px;margin:auto}.screen.on{display:block}
-h1{font-size:2rem;color:var(--accent)}p{color:var(--mute)}
-.row{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
-.chip{background:var(--card);padding:10px 16px;border-radius:99px}.chip.sel{background:var(--accent);color:#171233;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px}
-.cat{border-radius:18px;padding:16px 8px;font-weight:700;min-height:104px}.cat span{display:block;font-size:2rem}
-.big{display:block;width:100%;background:var(--accent);color:#171233;font-weight:800;padding:16px;border-radius:14px;margin-top:12px}
+/* Siempre horizontal: si el cel está vertical, se gira todo */
+#app{position:fixed;inset:0;background:var(--bg)}
+@media (orientation:portrait){#app:not(:has(#make.on)){inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}}
+.screen{display:none;height:100%;padding:.7rem 1rem;flex-direction:column;gap:.6rem;overflow-y:auto}.screen.on{display:flex}
+h1{font-size:1.5rem;color:var(--accent);line-height:1.15}p{color:var(--mute)}
+.head,.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.head h1{margin-right:auto}
+.chip{background:var(--card);padding:.35rem .7rem;border-radius:99px}.chip.sel{background:var(--accent);color:#171233;font-weight:700}
+.grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(6rem,1fr);gap:.5rem}
+.cat{border-radius:.9rem;padding:.3rem;font-weight:700;font-size:.85rem;line-height:1.15}.cat span{display:block;font-size:1.8rem}
+.big{flex:1;background:var(--accent);color:#171233;font-weight:800;padding:.7rem;border-radius:.8rem}
 .alt{background:var(--card);color:var(--ink)}
-input,textarea{width:100%;font:inherit;padding:12px;border-radius:10px;border:0;margin-top:10px;user-select:text;-webkit-user-select:text}
-#play{position:fixed;inset:0;padding:0;max-width:none}#play.on{display:flex;flex-direction:column}
-#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:1.5rem;font-weight:800}
-#word{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-weight:900;font-size:clamp(2.2rem,11vw,6rem);overflow-wrap:anywhere}
-#btns{display:flex;height:34vh}#btns button{flex:1;font-size:1.5rem;font-weight:800}
+.foot{display:flex;gap:.6rem;margin-top:auto}
+#ready ul{display:grid;gap:.3rem;margin:auto 0}
+input,textarea{width:100%;font:inherit;font-size:max(16px,1rem);padding:.5rem;border-radius:.6rem;border:0;user-select:text;-webkit-user-select:text}
+#make textarea{flex:1;min-height:3rem;resize:none}
+#play{padding:0;gap:0;overflow:hidden}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:.5rem 1rem;font-size:1.5rem;font-weight:800}
+#word{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 1rem;font-weight:900;font-size:min(16vmin,9vmax);line-height:1.1;overflow-wrap:anywhere}
+#btns{display:flex;height:30%;flex:none}#btns button{flex:1;font-size:1.3rem;font-weight:800}
 #no{background:#c2410c}#yes{background:#15803d}#play.ok{background:#15803d}#play.skip{background:#c2410c}
-li{list-style:none;padding:8px 12px;border-radius:8px;background:var(--card);margin-top:6px}li.miss{opacity:.55;text-decoration:line-through}
+li{list-style:none;padding:.35rem .7rem;border-radius:.5rem;background:var(--card)}li.miss{opacity:.55;text-decoration:line-through}
+#list{display:flex;flex-wrap:wrap;gap:.4rem;align-content:flex-start}
 </style>
 </head>
 <body>
+<main id="app">
 <section class="screen on" id="home">
-  <h1>Guess It! 🤔</h1>
-  <p>Pon el cel en tu frente. Los demás te dan pistas. Tú adivina.</p>
-  <div class="row" id="times"></div>
+  <div class="head"><h1>Guess It! 🤔</h1><div class="row" id="times"></div><button class="chip" id="newBtn">+ Crear categoría</button></div>
   <div class="grid" id="cats"></div>
-  <button class="big alt" id="newBtn">+ Crear mi categoría</button>
 </section>
 <section class="screen" id="make">
   <h1>Tu categoría</h1>
   <input id="name" placeholder="Nombre (ej. Cosas de la familia)" maxlength="30">
-  <textarea id="words" rows="8" placeholder="Palabras separadas por comas o una por línea"></textarea>
+  <textarea id="words" placeholder="Palabras separadas por comas o una por línea"></textarea>
   <p id="err"></p>
-  <button class="big" id="save">Guardar</button>
-  <button class="big alt" data-home>Cancelar</button>
+  <div class="foot"><button class="big alt" data-home>Cancelar</button><button class="big" id="save">Guardar</button></div>
 </section>
 <section class="screen" id="ready">
   <h1 id="rTitle"></h1>
-  <p>Toca <b>Empezar</b> y ponte el cel en la frente, en horizontal. Tus amigos tocan:<br>🟢 inclina hacia el piso = adivinaste<br>🟠 inclina hacia el techo = paso<br>Regresa el cel derecho para la siguiente. También sirven los botones.</p>
-  <button class="big" id="start">Empezar</button>
-  <button class="big alt" id="del">Borrar categoría</button>
-  <button class="big alt" data-home>Volver</button>
+  <p>Toca <b>Empezar</b> y ponte el cel en la frente, en horizontal.</p>
+  <ul><li>🟢 Inclina hacia el piso = adivinaste</li><li>🟠 Inclina hacia el techo = paso</li></ul>
+  <p>Regresa el cel derecho para la siguiente. También sirven los botones.</p>
+  <div class="foot"><button class="big alt" data-home>Volver</button><button class="big alt" id="del">Borrar categoría</button><button class="big" id="start">Empezar</button></div>
 </section>
 <section class="screen" id="play">
   <div id="hud"><span id="clock"></span><button class="chip" id="quit">Salir</button><span id="score"></span></div>
@@ -61,10 +67,10 @@ li{list-style:none;padding:8px 12px;border-radius:8px;background:var(--card);mar
 </section>
 <section class="screen" id="end">
   <h1 id="total"></h1>
-  <button class="big" id="again">Otra ronda</button>
-  <button class="big alt" data-home>Categorías</button>
   <ul id="list"></ul>
+  <div class="foot"><button class="big alt" data-home>Categorías</button><button class="big" id="again">Otra ronda</button></div>
 </section>
+</main>
 <script>
 const base=[
 ["🐾","Animales","Jirafa,Pingüino,Canguro,Pulpo,Elefante,Camaleón,Murciélago,Delfín,Gallina,Cocodrilo,Koala,Ajolote,Tiburón,Perezoso,Flamenco,Mapache,Tortuga,Araña,Caballito de mar,Búho,Zorrillo,Hipopótamo,Pavo real,Ardilla,Foca,Camello,Rana,Armadillo,Puercoespín,Xoloitzcuintle"],
@@ -82,7 +88,7 @@ const base=[
 const $=id=>document.getElementById(id),colors=["#7c3aed","#db2777","#2563eb","#0d9488","#c2410c","#4d7c0f"];
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let mine=load('mine',[]),secs=load('secs',60),cat,deck=[],cur,hits,log,left,end,timer,lock=true,audio;
-const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$(id).scrollTop=0};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
 const all=()=>[...base.map(b=>({icon:b[0],name:b[1],words:b[2].split(',')})),...mine.map((m,i)=>({icon:"⭐",name:m.name,words:m.words,own:i}))];
